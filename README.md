@@ -1,6 +1,6 @@
 # OBEX Allocator — Sky Ecosystem Analysis
 
-> **Note:** All calculations below use the **old SSR (3.75%)** rather than the current rate. The borrow rate (4.30% APY) and supply rate (4.20% APY) are derived from this old SSR. Results will be updated once queries are re-run with the new SSR.
+> **Note:** Queries use date-dependent rates that track all SSR changes via SP-BEAM governance. Borrow rate = SSR + 0.30%, agent rate (supply) = SSR + 0.20%. See [RULES.md](RULES.md) for the full SSR history and calculation rules.
 
 ## Overview
 
@@ -58,10 +58,10 @@ By Jan 6 2026, 600M cumulative debt was minted across 25 frob transactions (typi
 
 | Rate | Value | Description |
 |------|-------|-------------|
-| SSR (Sky Savings Rate) | 3.75% APY | Base savings rate |
-| Borrow rate | **4.30% APY** | Cost of minting USDS debt (SSR + 0.55%) |
-| Supply rate | **4.20% APY** | Earned on idle USDS in subproxy (SSR + 0.20%) |
-| sUSDS spread | 0.55% APY | Net cost if debt is parked in sUSDS |
+| SSR (Sky Savings Rate) | Variable | Base rate, set via SP-BEAM governance (see [RULES.md](RULES.md)) |
+| Borrow rate | **SSR + 0.30% APY** | Cost of minting USDS debt |
+| Agent rate (supply) | **SSR + 0.20% APY** | Earned on idle USDS in subproxy |
+| sUSDS flat rate | **0.20% APY** | Earned on sUSDS in subproxy (not SSR-based) |
 
 All rates are APY with **per-second compounding**.
 
@@ -121,15 +121,18 @@ Dividing APY by 12 (APR approach) is incorrect — it overstates monthly cost by
 | Daily utilized USDS | [6920236](https://dune.com/queries/6920236) | [`queries/6920236_daily_utilized_usds.sql`](queries/6920236_daily_utilized_usds.sql) | Cumulative debt minus idle balances, "Utilized USDS" |
 | Monthly interest | [6920273](https://dune.com/queries/6920273) | [`queries/6920273_monthly_interest.sql`](queries/6920273_monthly_interest.sql) | Monthly interest owed at 4.30% APY |
 | Monthly PnL | [6920324](https://dune.com/queries/6920324) | [`queries/6920324_monthly_pnl.sql`](queries/6920324_monthly_pnl.sql) | Full PnL: Maple yield + supply earnings - interest |
+| SSR history | [6953056](https://dune.com/queries/6953056) | [`queries/6953056_ssr_history.sql`](queries/6953056_ssr_history.sql) | Onchain SSR rate changes from sUSDS contract |
+| Subproxy USDS balance | [6953103](https://dune.com/queries/6953103) | [`queries/6953103_subproxy_usds_balance.sql`](queries/6953103_subproxy_usds_balance.sql) | Daily USDS balance in Obex subproxy |
 
-## PnL summary (as of Mar 29 2026)
+## PnL summary (as of Apr 6 2026)
 
 | Month | Obex Demand | Maple Yield | Supply Earnings | Interest Cost | Monthly PnL | Cumul. PnL |
 |-------|------------|-------------|-----------------|---------------|-------------|------------|
-| Nov 25 (13d) | 149M | 264K | 31K | 157K | +138K | +138K |
-| Dec 25 | 449M | 1,541K | 73K | 1,173K | +441K | +579K |
-| Jan 26 | 579M | 2,464K | 73K | 2,030K | +507K | +1,086K |
-| Feb 26 | 579M | 1,849K | 68K | 1,869K | +48K | +1,135K |
-| Mar 26 | 579M | 1,898K | 70K | 1,935K | +33K | +1,168K |
+| Nov 25 (13d) | 149M | 264K | 34K | 174K | +124K | +124K |
+| Dec 25 | 449M | 1,541K | 76K | 1,200K | +416K | +540K |
+| Jan 26 | 579M | 2,464K | 73K | 2,030K | +507K | +1,047K |
+| Feb 26 | 579M | 1,849K | 68K | 1,869K | +48K | +1,095K |
+| Mar 26 | 579M | 1,971K | 72K | 1,981K | +61K | +1,157K |
+| Apr 26 (5d) | 578M | 465K | 11K | 315K | +162K | +1,319K |
 
-Cumulative PnL: **~+1.17M USDS**. The strategy was most profitable during the ramp-up phase (Nov-Jan). Feb-Mar margins compressed as Maple yield converged toward the borrow rate.
+Cumulative PnL: **~+1.32M USDS**. The strategy was most profitable during the ramp-up phase (Nov-Jan). Feb-Mar margins compressed as Maple yield converged toward the borrow rate. Rates are date-dependent per SP-BEAM SSR changes — see [RULES.md](RULES.md) for the full history.

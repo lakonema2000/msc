@@ -3,7 +3,8 @@
 -- https://dune.com/queries/6920273
 --
 -- Monthly interest owed by OBEX agent to Sky.
--- Utilized USDS charged at 4.30% APY; sUSDS held in subproxy charged at 0.55% APY
+-- Utilized USDS charged at borrow rate (SSR + 0.30%) APY, date-dependent per SP-BEAM changes.
+-- sUSDS held in subproxy charged at 0.55% APY
 -- (net spread only, since sUSDS earns SSR).
 -- Per-second compounding via daily interest = D * [(1+APY)^(1/365) - 1].
 
@@ -132,12 +133,19 @@ daily AS (
       - COALESCE(cum_alm_usds, 0)
       - COALESCE(cum_susds, 0)                                    AS utilized_usds,
     COALESCE(cum_susds, 0)                                        AS susds_balance,
-    -- Interest on utilized portion @ 4.30% APY
+    -- Interest on utilized portion @ borrow rate (SSR + 0.30%) APY
     (COALESCE(cum_debt, 0)
       - COALESCE(cum_subproxy_usds, 0)
       - COALESCE(cum_alm_usds, 0)
       - COALESCE(cum_susds, 0))
-      * (POWER(1.043, 1.0 / 365) - 1)                            AS interest_utilized,
+      * (POWER(CASE
+          WHEN block_date < DATE '2025-11-07' THEN 1.048   -- SSR 4.50% + 0.30%
+          WHEN block_date < DATE '2025-11-11' THEN 1.0455  -- SSR 4.25% + 0.30%
+          WHEN block_date < DATE '2025-12-02' THEN 1.048   -- SSR 4.50% + 0.30%
+          WHEN block_date < DATE '2025-12-16' THEN 1.0455  -- SSR 4.25% + 0.30%
+          WHEN block_date < DATE '2026-03-09' THEN 1.043   -- SSR 4.00% + 0.30%
+          ELSE 1.0405                                       -- SSR 3.75% + 0.30%
+        END, 1.0 / 365) - 1)                                     AS interest_utilized,
     -- Interest on sUSDS portion @ 0.55% APY (spread only)
     COALESCE(cum_susds, 0)
       * (POWER(1.0055, 1.0 / 365) - 1)                           AS interest_susds

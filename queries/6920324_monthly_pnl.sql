@@ -3,9 +3,10 @@
 -- https://dune.com/queries/6920324
 --
 -- Full monthly PnL for OBEX allocator.
--- Revenue: syrupUSDC yield on Maple + subproxy USDS earning supply rate (4.2% APY)
---          + subproxy sUSDS earning 0.20% APY (flat agent rate).
--- Cost: Sky borrowing at 4.30% APY on utilized USDS only (excluding subproxy).
+-- Revenue: syrupUSDC yield on Maple + subproxy USDS earning agent rate (SSR + 0.20%)
+--          + subproxy sUSDS earning 0.20% APY (flat).
+-- Cost: Sky borrowing at SSR + 0.30% APY on utilized USDS.
+-- All rates are date-dependent per SP-BEAM SSR changes.
 -- Includes "Obex demand" column showing net deployed capital.
 
 WITH frobs AS (
@@ -138,12 +139,27 @@ daily AS (
     -- Idle subproxy balances
     COALESCE(cum_sub_usds,0)                                    AS sub_usds,
     COALESCE(cum_susds,0)                                       AS sub_susds,
-    -- Interest cost @ 4.30% APY on obex demand only
+    -- Interest cost @ borrow rate (SSR + 0.30%) APY on obex demand
     (COALESCE(cum_debt,0) - COALESCE(cum_sub_usds,0)
       - COALESCE(cum_alm_usds,0) - COALESCE(cum_susds,0))
-      * (POWER(1.043, 1.0/365) - 1)                            AS int_cost,
-    -- Supply rate earnings: USDS @ 4.2% APY, sUSDS @ 0.20% APY
-    COALESCE(cum_sub_usds,0) * (POWER(1.042, 1.0/365) - 1)
+      * (POWER(CASE
+          WHEN block_date < DATE '2025-11-07' THEN 1.048   -- SSR 4.50% + 0.30%
+          WHEN block_date < DATE '2025-11-11' THEN 1.0455  -- SSR 4.25% + 0.30%
+          WHEN block_date < DATE '2025-12-02' THEN 1.048   -- SSR 4.50% + 0.30%
+          WHEN block_date < DATE '2025-12-16' THEN 1.0455  -- SSR 4.25% + 0.30%
+          WHEN block_date < DATE '2026-03-09' THEN 1.043   -- SSR 4.00% + 0.30%
+          ELSE 1.0405                                       -- SSR 3.75% + 0.30%
+        END, 1.0/365) - 1)                                     AS int_cost,
+    -- Agent rate earnings: USDS @ SSR + 0.20% APY, sUSDS @ 0.20% APY
+    COALESCE(cum_sub_usds,0)
+      * (POWER(CASE
+          WHEN block_date < DATE '2025-11-07' THEN 1.047   -- SSR 4.50% + 0.20%
+          WHEN block_date < DATE '2025-11-11' THEN 1.0445  -- SSR 4.25% + 0.20%
+          WHEN block_date < DATE '2025-12-02' THEN 1.047   -- SSR 4.50% + 0.20%
+          WHEN block_date < DATE '2025-12-16' THEN 1.0445  -- SSR 4.25% + 0.20%
+          WHEN block_date < DATE '2026-03-09' THEN 1.042   -- SSR 4.00% + 0.20%
+          ELSE 1.0395                                       -- SSR 3.75% + 0.20%
+        END, 1.0/365) - 1)
       + COALESCE(cum_susds,0) * (POWER(1.002, 1.0/365) - 1)    AS supply_earnings,
     -- Position
     COALESCE(cum_syrup,0) * COALESCE(price,0)                   AS pos_value,
