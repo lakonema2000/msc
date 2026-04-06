@@ -1,6 +1,6 @@
 # MSC Revenue Calculation Rules
 
-Reference rules for computing prime agent revenues in the Sky ecosystem. Established after reconciling our Dune queries against MSC settlement posts for OBEX.
+Reference rules for computing prime agent revenues in the Sky ecosystem. These rules apply to all agents (OBEX, Skybase, Grove, Spark). Established after reconciling Dune queries against MSC settlement posts.
 
 ## Rule 1: Use APY, not APR
 
@@ -38,35 +38,30 @@ Source: [Dune query 6953056](https://dune.com/queries/6953056) — reads `file(b
 | **Dec 16, 2025** | **4.00%** | **4.30%** | `0xef4bc6f...` |
 | **Mar 9, 2026** | **3.75%** | **4.05%** | `0x9c48c28...` |
 
-## Rule 3: Track subproxy USDS and sUSDS balances for demand-side (agent rate) calculation
+## Rule 3: Track subproxy USDS and sUSDS balances for agent rate calculation
 
-The **demand side** (= agent rate earnings owed to the prime agent) is computed from the subproxy's idle holdings:
+The **agent rate** is the earnings owed to the prime agent on its subproxy's idle holdings:
 
 ```
-daily_demand = subproxy_usds × [(1 + agent_rate_usds)^(1/365) - 1]
-             + subproxy_susds × [(1.002)^(1/365) - 1]
+daily_agent_rate = subproxy_usds × [(1 + SSR + 0.20%)^(1/365) - 1]
+                 + subproxy_susds × [(1.002)^(1/365) - 1]
 ```
 
-- **USDS earns SSR + 0.20% APY** (the "agent rate")
-- **sUSDS earns a flat 0.20% APY** (not SSR-based)
+- **USDS in subproxy** earns **SSR + 0.20% APY**
+- **sUSDS in subproxy** earns a flat **0.20% APY** (not SSR-based)
 - Balances change when MSC settlements arrive (e.g., Feb 2 +442,327 from MSC #4). These mid-month changes must be accounted for day-by-day.
-- The MSC settlement posts appear to use flat SSR (without the +0.20% spread) and APR instead of APY. Both are flagged as discrepancies in `findings/obex/`. The forum posts are **not** the source of truth for the correct rate.
+- The MSC settlement posts appear to use flat SSR (without the +0.20% spread) and APR instead of APY. Both are flagged as discrepancies in `agents/obex/findings/`. The forum posts are **not** the source of truth for the correct rate.
 
-Source: [Dune query 6953103](https://dune.com/queries/6953103).
+Source: [Dune query 6954383](https://dune.com/queries/6954383) (parameterized).
 
-### Subproxy balance history
+Subproxy balance histories are tracked per agent — see each agent's README under `agents/`.
 
-| Date | Event | USDS Balance | sUSDS Balance |
-|------|-------|--------------|---------------|
-| Nov 17, 2025 | Governance suck (21M USDS) | 21,000,000 | 0 |
-| Feb 2, 2026 | MSC #4 settlement (+442,327) | 21,442,327 | 0 |
+## Rule 4: Track Vat debt changes for sky revenue calculation
 
-## Rule 4: Track Vat debt changes for supply-side (interest cost) calculation
-
-The **supply side** (= interest owed to Sky) is computed from the utilized USDS at the borrow rate:
+**Sky revenue** is the interest the prime agent owes to Sky, computed from utilized USDS at the borrow rate:
 
 ```
-daily_cost = utilized_usds × [(1 + borrow_rate)^(1/365) - 1]
+daily_sky_revenue = utilized_usds × [(1 + borrow_rate)^(1/365) - 1]
 ```
 
 - **Borrow rate = SSR + 0.30%**
